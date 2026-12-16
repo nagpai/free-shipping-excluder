@@ -1,0 +1,171 @@
+name: Tests
+
+# Runs the plugin's PHPUnit integration tests and Playwright end-to-end tests
+# against real WordPress + WooCommerce. The release workflow calls this one and
+# will not build a release unless every job here passes.
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      wp_version:
+        description: 'WordPress version (e.g. 7.2, 7.1.5 or latest)'
+        default: 'latest'
+        required: false
+      wc_version:
+        description: 'WooCommerce version (e.g. 11.3.2 or latest)'
+        default: 'latest'
+        required: false
+  workflow_call:
+    inputs:
+      wp_version:
+        type: string
+        default: 'latest'
+        required: false
+      wc_version:
+        type: string
+        default: 'latest'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  WP_VERSION: ${{ inputs.wp_version || 'latest' }}
+  WC_VERSION: ${{ inputs.wc_version || 'latest' }}
+  DB_HOST: 127.0.0.1:3306
+  DB_USER: root
+  DB_PASS: root
+
+jobs:
+  lint:
+    name: PHP ${{ matrix.php }} syntax
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '8.0', '8.1', '8.2', '8.3', '8.4' ]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: none
+      - name: Lint plugin PHP files
+        run: |
+          find . -name '*.php' -not -path './vendor/*' -not -path './node_modules/*' -not -path './tests/*' -print0 |
+            xargs -0 -n1 php -l
+
+  phpunit:
+    name: PHPUnit (PHP ${{ matrix.php }}, WP ${{ matrix.wp || 'latest' }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Plugin's minimum PHP.
+          - php: '8.0'
+          - php: '8.4'
+          # Oldest WordPress the latest WooCommerce supports.
+          - php: '8.2'
+            wp: '7.0'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports: [ '3306:3306' ]
+        options: >-
+          --health-cmd="mysqladmin ping -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, gd, intl, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Install WordPress, WooCommerce and the WP test library
+        env:
+          WP_VERSION: ${{ matrix.wp || env.WP_VERSION }}
+        run: bin/install-test-env.sh phpunit
+
+      - name: Run PHPUnit
+        run: |
+          source /tmp/fse-test/env.sh
+          vendor/bin/phpunit
+
+  e2e:
+    name: E2E (Playwright, packaged zip)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports: [ '3306:3306' ]
+        options: >-
+          --health-cmd="mysqladmin ping -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, gd, intl, zip
+          coverage: none
+          tools: none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build the plugin zip (same script as the release)
+        id: zip
+        run: bin/build-zip.sh >> "$GITHUB_OUTPUT"
+
+      - name: Install and seed the E2E store from the zip
+        env:
+          PLUGIN_ZIP: ${{ steps.zip.outputs.zip_path }}
+        run: bin/install-test-env.sh e2e
+
+      - name: Run Playwright
+        run: |
+          source /tmp/fse-test/env.sh
+          npx playwright test
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() && failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+            /tmp/fse-test/wordpress/wp-content/debug.log
+          retention-days: 14

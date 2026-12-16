@@ -7,7 +7,15 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Release gate: the full test suite must pass before anything is built.
+  tests:
+    name: Tests
+    uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+
   build:
+    needs: tests
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -16,45 +24,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Get plugin info
+      - name: Build plugin zip
         id: plugin_info
-        run: |
-          # Extract plugin version from main plugin file
-          VERSION=$(grep "Version:" free-shipping-excluder.php | sed 's/.*Version: *//' | sed 's/ .*//')
-          PLUGIN_NAME=$(grep "Plugin Name:" free-shipping-excluder.php | sed 's/.*Plugin Name: *//' | sed 's/ .*//' | tr ' ' '-' | tr '[:upper:]' '[:lower:]')
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "plugin_name=free-shipping-excluder" >> $GITHUB_OUTPUT
-          echo "zip_name=free-shipping-excluder-$VERSION.zip" >> $GITHUB_OUTPUT
-
-      - name: Create plugin directory
-        run: |
-          mkdir -p build/free-shipping-excluder
-
-      - name: Copy plugin files (excluding hidden files and folders)
-        run: |
-          # Copy all files except hidden ones and build directory
-          find . -maxdepth 1 -type f ! -name ".*" ! -name "build" -exec cp {} build/free-shipping-excluder/ \;
-
-          # Copy includes directory if it exists
-          if [ -d "includes" ]; then
-            cp -r includes build/free-shipping-excluder/
-          fi
-
-          # Remove any hidden files that might have been copied
-          find build/free-shipping-excluder -name ".*" -type f -delete
-          find build/free-shipping-excluder -name ".*" -type d -exec rm -rf {} + 2>/dev/null || true
-
-      - name: Create zip file
-        run: |
-          cd build
-          zip -r ${{ steps.plugin_info.outputs.zip_name }} free-shipping-excluder/
+        run: bin/build-zip.sh >> "$GITHUB_OUTPUT"
 
       - name: Create Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create ${{ github.ref_name }} \
-            build/${{ steps.plugin_info.outputs.zip_name }} \
+            ${{ steps.plugin_info.outputs.zip_path }} \
             --title "Release ${{ steps.plugin_info.outputs.version }}" \
             --notes "Release ${{ steps.plugin_info.outputs.version }} of Free Shipping Excluder for WooCommerce
 

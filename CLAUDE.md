@@ -59,7 +59,9 @@ A key feature is the enhanced Shipping tab for Virtual products:
 
 ## Development
 
-This is a simple WordPress plugin with no build process, testing framework, or complex dependencies. Development involves direct PHP file editing.
+This is a simple WordPress plugin with no build process. Development involves direct PHP file editing.
+
+Tests: PHPUnit integration tests in `tests/php/` and Playwright E2E tests in `tests/e2e/`, run by `.github/workflows/tests.yml` (the release workflow requires them to pass). `bin/install-test-env.sh` sets up WordPress + WooCommerce, `bin/build-zip.sh` builds the release zip (add new runtime files to its `FILES` list). See the Testing section of README.md.
 
 ### File Structure
 ```
