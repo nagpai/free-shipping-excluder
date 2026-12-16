@@ -1,1 +1,15 @@
 .vscode/*
+.DS_Store
+
+# Test tooling
+node_modules/
+vendor/
+composer.lock
+.phpunit.result.cache
+.phpunit.cache/
+.wp-env.override.json
+test-results/
+playwright-report/
+tests/e2e/.auth/
+tests/e2e/.state/
+build/

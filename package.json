@@ -1,0 +1,16 @@
+{
+	"name": "free-shipping-excluder",
+	"private": true,
+	"description": "Test tooling for Free Shipping Excluder for WooCommerce. Nothing here ships in the plugin zip.",
+	"license": "GPL-2.0-or-later",
+	"scripts": {
+		"test:setup": "bin/install-test-env.sh all",
+		"test:php": ". /tmp/fse-test/env.sh && vendor/bin/phpunit",
+		"test:e2e": ". /tmp/fse-test/env.sh && playwright test",
+		"test:e2e:ui": ". /tmp/fse-test/env.sh && playwright test --ui",
+		"build:zip": "bin/build-zip.sh"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.0"
+	}
+}

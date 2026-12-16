@@ -1,0 +1,16 @@
+{
+	"name": "nagpai/free-shipping-excluder",
+	"description": "Exclude specific products or categories from the WooCommerce free shipping threshold.",
+	"type": "wordpress-plugin",
+	"license": "GPL-2.0-or-later",
+	"require-dev": {
+		"phpunit/phpunit": "^9.6",
+		"yoast/phpunit-polyfills": "^4.0"
+	},
+	"config": {
+		"sort-packages": true
+	},
+	"scripts": {
+		"test": "phpunit"
+	}
+}

@@ -60,6 +60,26 @@ Steps to test:
 7. Apply the category to any product, and repeat the above tests to see if its cost is excluded from free shipping threshold calculation.
 8. Edit a product and check the **Disable free shipping if in cart** checkbox. Save the product, add it to the cart along with a cart total that exceeds USD 100 of other eligible products, and verify that free shipping is completely disabled for the entire order due to this product's presence.
 
+## Testing
+
+Every pull request, every push to `main` and every release tag runs the [Tests workflow](.github/workflows/tests.yml). The [release workflow](.github/workflows/release.yml) only builds a release after all of it passes.
+
+- **PHPUnit integration tests** (`tests/php/`) run against real WordPress and WooCommerce: the free shipping rules through WooCommerce's cart and shipping calculation, the product and category settings (rendering, saving, nonce and capability checks) and the admin script loading. They run on PHP 8.0 and 8.4 with the latest WordPress, and on WordPress 7.0 (the oldest the current WooCommerce supports).
+- **Playwright end-to-end tests** (`tests/e2e/`) install the packaged release zip on a seeded store (Free shipping from $100, Flat rate $20) and cover the admin settings screens, the virtual product Shipping tab, the free shipping rules through the Store API, and the shopper flow from product page to cart, checkout and a placed order.
+
+The workflow can also be run by hand from the Actions tab with a specific WordPress or WooCommerce version.
+
+To run the tests locally you need PHP 8, Composer, Node 22, and a MySQL server (root/root on 127.0.0.1, or set `DB_HOST`, `DB_USER`, `DB_PASS`):
+
+```sh
+composer install && npm ci && npx playwright install chromium
+npm run test:setup   # downloads WordPress, WooCommerce and the WP test library into /tmp/fse-test, seeds the E2E store
+npm run test:php
+npm run test:e2e     # starts PHP's built-in server on http://localhost:8889
+```
+
+`WP_VERSION` and `WC_VERSION` (for example `WP_VERSION=7.0 npm run test:setup`) pick other versions.
+
 ## Contributing
 Contributions are welcome! Please feel free to fork and submit a pull request or open an [issue](https://github.com/nagpai/free-shipping-excluder/issues) for any improvements or bug fixes.
 
