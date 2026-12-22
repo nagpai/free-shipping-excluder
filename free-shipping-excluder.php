@@ -27,6 +27,16 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/admin/class-product-shippin
 require_once plugin_dir_path( __FILE__ ) . 'includes/admin/class-category-exclusion-settings.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/admin/class-admin-assets.php';
 
+// Declare support for High-Performance Order Storage (HPOS). This plugin never reads or writes orders.
+add_action(
+	'before_woocommerce_init',
+	static function (): void {
+		if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+		}
+	}
+);
+
 new Free_Shipping_Excluder();
 new Admin\Product_Shipping_Settings();
 new Admin\Category_Exclusion_Settings();
