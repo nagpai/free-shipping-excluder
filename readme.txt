@@ -3,7 +3,7 @@ Contributors: nagpai
 Tags: woocommerce, shipping, free shipping, product exclusion, category exclusion
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 1.3.1
+Stable tag: 1.3.2
 Requires PHP: 8.0
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -103,6 +103,9 @@ The plugin works with WooCommerce's native free shipping method. Compatibility w
 No, the exclusion happens behind the scenes in the cart calculation. Customers will simply see whether they qualify for free shipping based on their eligible items.
 
 == Changelog ==
+
+= 1.3.2 =
+* Fixed: WooCommerce showed an "incompatible with currently enabled features" warning because the plugin did not declare its High-Performance Order Storage (HPOS) support.
 
 = 1.3.1 =
 * Fixed: the release zip was missing the admin JavaScript (assets/js), so the virtual product toggle on the product edit screen did not work when installed from the zip.

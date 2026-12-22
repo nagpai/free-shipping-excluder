@@ -3,7 +3,7 @@
  * Plugin Name: Free Shipping Excluder for WooCommerce
  * Plugin URI: https://github.com/nagpai/free-shipping-excluder
  * Description: Exclude specific products from free shipping.
- * Version: 1.3.1
+ * Version: 1.3.2
  * Tested up to: 7.2
  * Author: Nagesh Pai
  * Author URI: https://nagpai.blog
